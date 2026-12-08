@@ -26,11 +26,12 @@ pub fn is_busy(s: &Scheduler, threshold: usize) -> bool {
     s.len() >= threshold
 }
 
-/// 文档用：登记表无硬容量上限（内存 HashMap）。
+/// 文档用：登记表无硬容量上限（内存 `HashSet`）。
 pub const NO_HARD_CAPACITY: Option<usize> = None;
 
 /// 相对软阈值的利用率（threshold=0 → 0.0）。
 #[must_use]
+#[allow(clippy::as_conversions, clippy::cast_precision_loss)] // 利用率指标允许 usize 转 f64 的尾部精度损失
 pub fn utilization(s: &Scheduler, soft_threshold: usize) -> f64 {
     if soft_threshold == 0 {
         return 0.0;
@@ -92,7 +93,7 @@ mod tests {
     #[test]
     fn utilization_and_status_line() {
         let mut s = Scheduler::new();
-        assert_eq!(utilization(&s, 0), 0.0);
+        assert!(utilization(&s, 0).abs() < f64::EPSILON);
         assert!(!over_soft_threshold(&s, 10));
         for i in 0..20 {
             s.schedule(format!("x{i}"));

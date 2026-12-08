@@ -36,7 +36,7 @@ fn add_rejects_unchecked_invalid_job_id_without_insertion() {
     );
 
     assert_eq!(runner.active_len(), 0);
-    assert!(runner.list_meta().is_empty());
+    assert_eq!(runner.list_meta(), Vec::new());
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn regressed_tick_reports_warning_and_missed_without_silent_loss() {
         "仅统计到期被跳过的 job（due-once），未到期的不计"
     );
     assert_eq!(regressed.fired, 0);
-    assert!(regressed.errors.is_empty());
+    assert_eq!(regressed.errors, Vec::new());
     assert_eq!(*calls.lock().expect("调用记录锁应可用"), 0);
 
     // 基线未被污染：tick(100) 正常触发，任务未因回退永久丢失
@@ -325,9 +325,9 @@ fn cron_every_ms_error_and_regressed_tick_preserve_interval_baseline() {
         .expect("任务应合法");
 
     assert_eq!(runner.tick(7).errors.len(), 1);
-    assert!(runner.tick(6).errors.is_empty());
-    assert!(runner.tick(8).errors.is_empty());
-    assert!(runner.tick(16).errors.is_empty());
+    assert_eq!(runner.tick(6).errors, Vec::new());
+    assert_eq!(runner.tick(8).errors, Vec::new());
+    assert_eq!(runner.tick(16).errors, Vec::new());
     assert_eq!(runner.tick(17).errors.len(), 1);
     assert_eq!(*calls.lock().expect("调用记录锁应可用"), 2);
 }
@@ -500,7 +500,7 @@ fn add_rejects_publicly_constructible_invalid_schedule_without_insertion() {
     }
 
     assert_eq!(runner.active_len(), 0);
-    assert!(runner.list_meta().is_empty());
+    assert_eq!(runner.list_meta(), Vec::new());
 }
 
 #[test]

@@ -2,15 +2,16 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::missing_assert_message // E2E 分阶段测试辅助函数中的断言由阶段上下文提供语义
 )]
 //! E2E（schedulex）：端到端执行**全部**公开接口，不依赖外部真服务。
 //!
 //! 本仓是调度原语仓：E2E 的端到端含义是「**登记 → 校验 → 到期判定 → 触发 → 隔离失败 →
 //! 统计/集合运算**」的完整闭环，而不是单点调用。因此：
-//! - ID 域走 validate / normalize / debug_label / is_debug_label 全链；
+//! - ID 域走 validate / normalize / `debug_label` / `is_debug_label` 全链；
 //! - 调度域走 `Schedule::{once,fixed_delay,cron}` + `parse_cron_expr` + `cron_matches`；
-//! - 运行域用真实 `JobRunner` 走 add → tick 到期触发（Once / FixedDelay / Cron）→
+//! - 运行域用真实 `JobRunner` 走 add → tick 到期触发（Once / `FixedDelay` / Cron）→
 //!   时钟回退统计 → job 返回错误与 panic 的隔离；
 //! - 登记表域走 `Scheduler` 全量集合运算（union/intersection/difference/retain）与
 //!   `stats` 读数。
@@ -143,7 +144,7 @@ mod cover {
     }
 
     /// 登记一次真实执行。清单外的 `(类别, id)` 立即 panic，防止调用点与清单漂移。
-    pub fn hit(kind: &'static str, id: &'static str) {
+    pub(super) fn hit(kind: &'static str, id: &'static str) {
         assert!(
             super::E2E_MANIFEST
                 .iter()
@@ -154,7 +155,7 @@ mod cover {
     }
 
     /// 已登记的执行集合（收尾断言用）。
-    pub fn executed() -> BTreeSet<(&'static str, &'static str)> {
+    pub(super) fn executed() -> BTreeSet<(&'static str, &'static str)> {
         log().lock().expect("覆盖登记表锁中毒").clone()
     }
 }
@@ -402,7 +403,7 @@ fn counting_job(id: &str, counter: std::sync::Arc<std::sync::atomic::AtomicUsize
     })
 }
 
-/// 运行域：真实 JobRunner 走 add → tick 触发 → 时钟回退 → 失败隔离。
+/// 运行域：真实 `JobRunner` 走 add → tick 触发 → 时钟回退 → 失败隔离。
 fn phase_runner() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
@@ -649,12 +650,18 @@ fn phase_scheduler() {
     assert!(!status_line(&b).is_empty(), "状态行不得为空");
 }
 
+/// `typed_result` 的测试分支选择，避免裸 `bool` 参数。
+#[derive(Clone, Copy)]
+enum ResultBranch {
+    Ok,
+    Err,
+}
+
 /// `ScheduleResult` 别名可用（`type` 条目落地）。
-fn typed_result(ok: bool) -> ScheduleResult<usize> {
-    if ok {
-        Ok(1)
-    } else {
-        Err(ScheduleError::EmptyId)
+fn typed_result(branch: ResultBranch) -> ScheduleResult<usize> {
+    match branch {
+        ResultBranch::Ok => Ok(1),
+        ResultBranch::Err => Err(ScheduleError::EmptyId),
     }
 }
 
@@ -668,7 +675,7 @@ fn e2e_schedule_all_public_api() {
     phase_runner();
     phase_scheduler();
     hit("type", "ScheduleResult");
-    assert_eq!(typed_result(true).expect("别名结果必须可用"), 1);
-    assert!(typed_result(false).is_err(), "错误分支必须可用");
+    assert_eq!(typed_result(ResultBranch::Ok).expect("别名结果必须可用"), 1);
+    assert!(typed_result(ResultBranch::Err).is_err(), "错误分支必须可用");
     assert_coverage_complete();
 }

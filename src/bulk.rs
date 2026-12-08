@@ -3,6 +3,10 @@
 use crate::{validate_task_id, ScheduleError, Scheduler};
 
 /// 批量校验后登记；遇非法 ID 返回错误且不写入该 ID（已写入保留）。
+///
+/// # Errors
+///
+/// 当 `ids` 中任意任务 ID 未通过 [`validate_task_id`] 校验时返回 [`ScheduleError`]。
 pub fn schedule_checked_many(s: &mut Scheduler, ids: &[&str]) -> Result<usize, ScheduleError> {
     let mut n = 0usize;
     for id in ids {
@@ -13,7 +17,7 @@ pub fn schedule_checked_many(s: &mut Scheduler, ids: &[&str]) -> Result<usize, S
     Ok(n)
 }
 
-/// 过滤非法 ID 后登记合法者，返回 (ok_count, rejected)。
+/// 过滤非法 ID 后登记合法者，返回 (`ok_count`, `rejected`)。
 pub fn schedule_filtering(s: &mut Scheduler, ids: &[&str]) -> (usize, Vec<String>) {
     let mut ok = 0usize;
     let mut bad = Vec::new();
@@ -41,7 +45,7 @@ mod tests {
         assert!(schedule_checked_many(&mut s, &["", "c"]).is_err());
         let (ok, bad) = schedule_filtering(&mut s, &["ok", "", "x"]);
         assert_eq!(ok, 2);
-        assert_eq!(bad, vec!["".to_string()]);
+        assert_eq!(bad, vec![String::new()]);
         assert!(s.contains("ok"));
         for i in 0..30 {
             let id = format!("bulk-{i}");
@@ -56,7 +60,7 @@ mod tests {
         assert_eq!(schedule_checked_many(&mut s, &[]).unwrap(), 0);
         let (ok, bad) = schedule_filtering(&mut s, &[]);
         assert_eq!(ok, 0);
-        assert!(bad.is_empty());
+        assert_eq!(bad, Vec::<String>::new());
     }
 
     #[test]

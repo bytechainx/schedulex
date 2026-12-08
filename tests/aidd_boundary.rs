@@ -2,7 +2,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::doc_markdown // 文件头含机器解析的 AIDD 元数据行，需保持原文不插入反引号
 )]
 //! AIDD 对抗 / 边界用例（特性 002）。
 //!
@@ -107,6 +108,6 @@ fn large_span_tick_does_not_backfill() {
 fn utilization_zero_threshold_is_defined() {
     let mut registry = Scheduler::new();
     registry.schedule("one");
-    assert_eq!(utilization(&registry, 0), 0.0);
+    assert!(utilization(&registry, 0).abs() < f64::EPSILON);
     assert!(utilization(&registry, 0).is_finite());
 }

@@ -2,7 +2,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::doc_markdown // 文件头含机器解析的 TDD-PROBE 映射行，需保持原文不插入反引号
 )]
 //! TDD 行为契约（特性 002）。
 //!
@@ -208,7 +209,10 @@ fn utilization_reports_ratio_and_guards_zero_threshold() {
     for i in 0..20 {
         registry.schedule(format!("u{i}"));
     }
-    assert_eq!(utilization(&registry, 10), 2.0);
-    assert_eq!(utilization(&registry, 0), 0.0, "零阈值不得除零");
-    assert_eq!(utilization(&Scheduler::new(), 10), 0.0);
+    assert!((utilization(&registry, 10) - 2.0).abs() < f64::EPSILON);
+    assert!(
+        utilization(&registry, 0).abs() < f64::EPSILON,
+        "零阈值不得除零"
+    );
+    assert!(utilization(&Scheduler::new(), 10).abs() < f64::EPSILON);
 }

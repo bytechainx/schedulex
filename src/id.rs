@@ -6,6 +6,10 @@ use crate::ScheduleError;
 pub const MAX_ID_LEN: usize = 256;
 
 /// 校验任务 ID：非空、不过长、无控制字符。
+///
+/// # Errors
+///
+/// 当 `id` 为空、字节长度超过 [`MAX_ID_LEN`] 或包含控制字符时返回 [`ScheduleError`]。
 pub fn validate_task_id(id: &str) -> Result<(), ScheduleError> {
     if id.is_empty() {
         return Err(ScheduleError::EmptyId);
@@ -13,13 +17,17 @@ pub fn validate_task_id(id: &str) -> Result<(), ScheduleError> {
     if id.len() > MAX_ID_LEN {
         return Err(ScheduleError::IdTooLong { max: MAX_ID_LEN });
     }
-    if id.chars().any(|c| c.is_control()) {
+    if id.chars().any(char::is_control) {
         return Err(ScheduleError::IdControlChar);
     }
     Ok(())
 }
 
 /// 规范化：trim；若结果为空则错误。
+///
+/// # Errors
+///
+/// 当 `id` 去除首尾空白后仍未通过 [`validate_task_id`] 校验时返回 [`ScheduleError`]。
 ///
 /// # Examples
 ///

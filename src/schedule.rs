@@ -68,6 +68,10 @@ impl Schedule {
     }
 
     /// `FixedDelay` 便捷构造（`first_at_ms = 0`）。
+    ///
+    /// # Errors
+    ///
+    /// 当 `every_ms == 0` 时返回 [`ScheduleError::InvalidSchedule`]。
     pub fn fixed_delay(every_ms: u64) -> Result<Self, ScheduleError> {
         if every_ms == 0 {
             return Err(ScheduleError::InvalidSchedule(
@@ -85,6 +89,10 @@ impl Schedule {
     /// 支持：
     /// - `every:1000` / `every:1s`（仅 `ms` 数字或 `Ns` 秒）
     /// - 5 段：`* * * * *`、`*/5 * * * *`、`15 * * * *`（仅分钟段可变，其余必须 `*`）
+    ///
+    /// # Errors
+    ///
+    /// 当表达式格式不受支持、数值溢出或参数越界时返回 [`ScheduleError::InvalidSchedule`]。
     pub fn cron(expr: impl Into<String>) -> Result<Self, ScheduleError> {
         let expr = expr.into();
         let parsed = parse_cron_expr(&expr)?;
@@ -93,6 +101,10 @@ impl Schedule {
 }
 
 /// 解析最小 cron 子集。
+///
+/// # Errors
+///
+/// 当表达式为空、格式不合法、数值解析失败/溢出或步长/分钟越界时返回 [`ScheduleError::InvalidSchedule`]。
 pub fn parse_cron_expr(expr: &str) -> Result<CronParsed, ScheduleError> {
     let e = expr.trim();
     if e.is_empty() {

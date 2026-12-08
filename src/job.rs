@@ -14,6 +14,10 @@ impl JobId {
     }
 
     /// 校验后构造。
+    ///
+    /// # Errors
+    ///
+    /// 当 `id` 未通过 [`crate::validate_task_id`] 校验时返回 [`ScheduleError`]。
     pub fn checked(id: impl Into<String>) -> Result<Self, ScheduleError> {
         let id = id.into();
         crate::validate_task_id(&id)?;
@@ -87,6 +91,7 @@ impl Job {
     }
 
     /// 带名称。
+    #[must_use]
     pub fn with_name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
         self

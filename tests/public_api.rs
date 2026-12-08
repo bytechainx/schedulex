@@ -31,7 +31,7 @@ fn public_schedule_list_cancel_roundtrip() {
 #[test]
 fn public_default_empty_and_schedule_owned_string() {
     let mut s = Scheduler::default();
-    assert!(s.list().is_empty());
+    assert_eq!(s.list(), Vec::<String>::new());
     s.schedule(String::from("owned-id"));
     assert_eq!(s.list(), vec!["owned-id".to_string()]);
 }

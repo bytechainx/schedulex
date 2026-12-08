@@ -11,7 +11,7 @@ struct Entry {
     schedule: Schedule,
     /// Once 是否已触发。
     fired_once: bool,
-    /// FixedDelay / Cron EveryMs 上次触发时刻。
+    /// `FixedDelay` / Cron `EveryMs` 上次触发时刻。
     last_fire_ms: Option<u64>,
     /// Cron MinuteMatch：上次触发的逻辑分钟索引。
     last_minute_index: Option<u64>,
@@ -200,11 +200,10 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 fn validate_schedule(schedule: &Schedule) -> Result<(), ScheduleError> {
     match schedule {
-        Schedule::Once { .. } => Ok(()),
         Schedule::FixedDelay { every_ms: 0, .. } => Err(ScheduleError::InvalidSchedule(
             "固定间隔 every_ms 必须大于 0".into(),
         )),
-        Schedule::FixedDelay { .. } => Ok(()),
+        Schedule::Once { .. } | Schedule::FixedDelay { .. } => Ok(()),
         Schedule::Cron { expr, parsed } => {
             let reparsed = parse_cron_expr(expr)?;
             if &reparsed != parsed {
@@ -222,6 +221,7 @@ impl std::fmt::Debug for JobRunner {
         f.debug_struct("JobRunner")
             .field("jobs", &self.entries.len())
             .field("active", &self.active_len())
+            .field("last_tick_ms", &self.last_tick_ms)
             .finish()
     }
 }
@@ -411,7 +411,7 @@ mod tests {
         // 触发状态已推进：Once 不因 panic 重跑
         let r2 = runner.tick(1);
         assert_eq!(r2.fired, 0);
-        assert!(r2.errors.is_empty());
+        assert_eq!(r2.errors, Vec::new());
     }
 
     #[test]
@@ -437,7 +437,7 @@ mod tests {
         assert!(r.clock_regressed, "时钟回退必须可观测");
         assert_eq!(r.missed, 1, "到期 Once 被计数而非静默丢弃");
         assert_eq!(r.fired, 0);
-        assert!(r.errors.is_empty());
+        assert_eq!(r.errors, Vec::new());
         assert_eq!(*hits.lock().unwrap(), 0);
         // 时钟重新追上后任务仍按原策略触发，不永久丢失
         let r = runner.tick(100);

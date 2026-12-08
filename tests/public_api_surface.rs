@@ -22,5 +22,5 @@ fn scheduler_debug_clone_and_idempotent() {
     assert!(format!("{s:?}").contains("Scheduler"));
     assert!(!s.cancel("missing"));
     assert!(s.cancel("a"));
-    assert!(Scheduler::default().list().is_empty());
+    assert_eq!(Scheduler::default().list(), Vec::<String>::new());
 }

@@ -41,7 +41,7 @@
 #![deny(missing_docs)]
 #![deny(unreachable_pub)]
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 pub mod bulk;
 pub mod id;
@@ -100,7 +100,7 @@ impl std::error::Error for ScheduleError {}
 /// 内存任务 ID 登记表（与 [`JobRunner`] 独立；无自动联动）。
 #[derive(Debug, Clone)]
 pub struct Scheduler {
-    tasks: HashMap<String, ()>,
+    tasks: HashSet<String>,
 }
 
 impl Scheduler {
@@ -108,16 +108,20 @@ impl Scheduler {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            tasks: HashMap::new(),
+            tasks: HashSet::new(),
         }
     }
 
     /// 登记任务 ID（重复幂等覆盖）。
     pub fn schedule(&mut self, id: impl Into<String>) {
-        self.tasks.insert(id.into(), ());
+        self.tasks.insert(id.into());
     }
 
     /// 校验后登记。
+    ///
+    /// # Errors
+    ///
+    /// 当 `id` 未通过 [`validate_task_id`] 校验时返回 [`ScheduleError`]。
     pub fn schedule_checked(&mut self, id: impl Into<String>) -> Result<(), ScheduleError> {
         let id = id.into();
         validate_task_id(&id)?;
@@ -126,6 +130,10 @@ impl Scheduler {
     }
 
     /// trim + 校验后登记。
+    ///
+    /// # Errors
+    ///
+    /// 当 `id` 去除首尾空白后未通过 [`validate_task_id`] 校验时返回 [`ScheduleError`]。
     pub fn schedule_normalized(&mut self, id: &str) -> Result<(), ScheduleError> {
         let id = normalize_task_id(id)?;
         self.schedule(id);
@@ -134,12 +142,7 @@ impl Scheduler {
 
     /// 仅当尚未登记时插入。
     pub fn try_schedule(&mut self, id: impl Into<String>) -> bool {
-        let id = id.into();
-        if self.tasks.contains_key(&id) {
-            return false;
-        }
-        self.tasks.insert(id, ());
-        true
+        self.tasks.insert(id.into())
     }
 
     /// 批量登记。
@@ -155,7 +158,7 @@ impl Scheduler {
 
     /// 取消；返回是否曾存在。
     pub fn cancel(&mut self, id: &str) -> bool {
-        self.tasks.remove(id).is_some()
+        self.tasks.remove(id)
     }
 
     /// 批量取消。
@@ -175,7 +178,7 @@ impl Scheduler {
     /// 是否已登记。
     #[must_use]
     pub fn contains(&self, id: &str) -> bool {
-        self.tasks.contains_key(id)
+        self.tasks.contains(id)
     }
 
     /// 条数。
@@ -198,14 +201,14 @@ impl Scheduler {
     /// 全部 ID（顺序未承诺）。
     #[must_use]
     pub fn list(&self) -> Vec<String> {
-        self.tasks.keys().cloned().collect()
+        self.tasks.iter().cloned().collect()
     }
 
     /// 交集。
     #[must_use]
     pub fn intersection_ids(&self, other: &Scheduler) -> Vec<String> {
         self.tasks
-            .keys()
+            .iter()
             .filter(|k| other.contains(k))
             .cloned()
             .collect()
@@ -215,7 +218,7 @@ impl Scheduler {
     #[must_use]
     pub fn difference_ids(&self, other: &Scheduler) -> Vec<String> {
         self.tasks
-            .keys()
+            .iter()
             .filter(|k| !other.contains(k))
             .cloned()
             .collect()
@@ -225,10 +228,8 @@ impl Scheduler {
     #[must_use]
     pub fn union_ids(&self, other: &Scheduler) -> Vec<String> {
         let mut m = self.tasks.clone();
-        for k in other.tasks.keys() {
-            m.insert(k.clone(), ());
-        }
-        m.into_keys().collect()
+        m.extend(other.tasks.iter().cloned());
+        m.into_iter().collect()
     }
 
     /// 保留满足谓词的 ID。
@@ -236,7 +237,7 @@ impl Scheduler {
     where
         F: FnMut(&str) -> bool,
     {
-        self.tasks.retain(|k, _| pred(k));
+        self.tasks.retain(|k| pred(k));
     }
 }
 
@@ -277,7 +278,8 @@ mod tests {
         let s = Scheduler::default();
         assert!(s.is_empty());
         let _ = format!("{s:?}");
-        let _ = s.clone();
+        let cloned = s.clone();
+        assert_eq!(cloned.len(), s.len());
     }
 
     #[test]
