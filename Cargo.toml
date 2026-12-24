@@ -1,6 +1,6 @@
 [package]
 name = "schedulex"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.70"
 description = "确定性任务调度原语：任务 ID 登记表 + 显式 tick 驱动的 Job 运行器，零依赖、无墙钟"
