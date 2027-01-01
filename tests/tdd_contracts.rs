@@ -62,35 +62,23 @@ fn scheduler_list_returns_every_registered_id() {
     registry.schedule_many(["a", "b", "c"]);
     assert_eq!(registry.list().len(), 3);
     let listed: HashSet<String> = registry.list().into_iter().collect();
-    assert_eq!(
-        listed,
-        HashSet::from(["a".to_string(), "b".to_string(), "c".to_string()])
-    );
+    assert_eq!(listed, HashSet::from(["a".to_string(), "b".to_string(), "c".to_string()]));
 }
 
 /// `JobRunner::add`：非法 ID / 非法调度在插入前 fail-closed，且不改变 runner。
 #[test]
 fn job_runner_add_validates_before_insertion() {
     let mut runner = JobRunner::new();
-    let error = runner
-        .add(Job::new("", || Ok(())), Schedule::once(1))
-        .expect_err("空 ID 必须拒绝");
+    let error = runner.add(Job::new("", || Ok(())), Schedule::once(1)).expect_err("空 ID 必须拒绝");
     assert_eq!(error, ScheduleError::EmptyId);
     assert_eq!(runner.active_len(), 0);
 
-    let zero_delay = Schedule::FixedDelay {
-        every_ms: 0,
-        first_at_ms: 0,
-    };
-    let error = runner
-        .add(Job::new("x", || Ok(())), zero_delay)
-        .expect_err("零间隔必须拒绝");
+    let zero_delay = Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 };
+    let error = runner.add(Job::new("x", || Ok(())), zero_delay).expect_err("零间隔必须拒绝");
     assert!(matches!(error, ScheduleError::InvalidSchedule(_)));
     assert!(!runner.contains("x"), "失败不得留下条目");
 
-    runner
-        .add(Job::new("x", || Ok(())), Schedule::once(1))
-        .expect("合法 job + 调度");
+    runner.add(Job::new("x", || Ok(())), Schedule::once(1)).expect("合法 job + 调度");
     assert!(runner.contains("x"));
 }
 
@@ -101,10 +89,7 @@ fn job_runner_tick_fires_once_and_reports_errors() {
     let worker = Arc::clone(&hits);
     let mut runner = JobRunner::new();
     runner
-        .add(
-            Job::new("bad", || Err(ScheduleError::JobFailed("boom".into()))),
-            Schedule::once(10),
-        )
+        .add(Job::new("bad", || Err(ScheduleError::JobFailed("boom".into()))), Schedule::once(10))
         .expect("注册失败 job");
     runner
         .add(
@@ -129,15 +114,10 @@ fn job_runner_tick_fires_once_and_reports_errors() {
 fn job_runner_list_meta_is_sorted_by_id() {
     let mut runner = JobRunner::new();
     for id in ["c", "a", "b"] {
-        runner
-            .add(Job::new(id, || Ok(())), Schedule::once(1))
-            .expect("注册");
+        runner.add(Job::new(id, || Ok(())), Schedule::once(1)).expect("注册");
     }
-    let ids: Vec<String> = runner
-        .list_meta()
-        .into_iter()
-        .map(|meta| meta.id.as_str().to_string())
-        .collect();
+    let ids: Vec<String> =
+        runner.list_meta().into_iter().map(|meta| meta.id.as_str().to_string()).collect();
     assert_eq!(ids, vec!["a", "b", "c"]);
 }
 
@@ -150,17 +130,11 @@ fn parse_cron_expr_supports_documented_minimal_subset() {
     ));
     assert!(matches!(
         parse_cron_expr("* * * * *").expect("每分钟"),
-        CronParsed::MinuteMatch {
-            every_n: None,
-            exact: None
-        }
+        CronParsed::MinuteMatch { every_n: None, exact: None }
     ));
     assert!(matches!(
         parse_cron_expr("*/5 * * * *").expect("分钟步长"),
-        CronParsed::MinuteMatch {
-            every_n: Some(5),
-            exact: None
-        }
+        CronParsed::MinuteMatch { every_n: Some(5), exact: None }
     ));
     assert!(parse_cron_expr("1 2 * * *").is_err(), "非分钟字段须为 *");
     assert!(parse_cron_expr("60 * * * *").is_err(), "分钟须在 0..=59");
@@ -188,18 +162,12 @@ fn cron_matches_is_epoch_aligned_predicate() {
 fn validate_task_id_enforces_documented_limits() {
     validate_task_id("job-1").expect("普通 ID");
     validate_task_id(&"x".repeat(MAX_ID_LEN)).expect("边界长度应通过");
-    assert_eq!(
-        validate_task_id("").expect_err("空 ID"),
-        ScheduleError::EmptyId
-    );
+    assert_eq!(validate_task_id("").expect_err("空 ID"), ScheduleError::EmptyId);
     assert!(matches!(
         validate_task_id(&"x".repeat(MAX_ID_LEN + 1)).expect_err("超长"),
         ScheduleError::IdTooLong { max } if max == MAX_ID_LEN
     ));
-    assert_eq!(
-        validate_task_id("a\u{0007}b").expect_err("控制字符"),
-        ScheduleError::IdControlChar
-    );
+    assert_eq!(validate_task_id("a\u{0007}b").expect_err("控制字符"), ScheduleError::IdControlChar);
 }
 
 /// `stats::utilization`：相对软阈值比率，阈值为 0 时防护除零。
@@ -210,9 +178,6 @@ fn utilization_reports_ratio_and_guards_zero_threshold() {
         registry.schedule(format!("u{i}"));
     }
     assert!((utilization(&registry, 10) - 2.0).abs() < f64::EPSILON);
-    assert!(
-        utilization(&registry, 0).abs() < f64::EPSILON,
-        "零阈值不得除零"
-    );
+    assert!(utilization(&registry, 0).abs() < f64::EPSILON, "零阈值不得除零");
     assert!(utilization(&Scheduler::new(), 10).abs() < f64::EPSILON);
 }

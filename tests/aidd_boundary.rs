@@ -46,10 +46,7 @@ fn id_control_characters_rejected() {
 /// 边界：`normalize_task_id` 只 trim 两端，保留内部空白；全空白视为空 ID。
 #[test]
 fn normalize_trims_only_the_ends() {
-    assert_eq!(
-        normalize_task_id("  name with space  ").expect("保留内部空格"),
-        "name with space"
-    );
+    assert_eq!(normalize_task_id("  name with space  ").expect("保留内部空格"), "name with space");
     assert_eq!(normalize_task_id("\tjob-1\n").expect("trim 两端"), "job-1");
     assert!(normalize_task_id("   ").is_err());
 }
@@ -77,12 +74,7 @@ fn cron_step_zero_rejected() {
 #[test]
 fn regressed_tick_is_ignored() {
     let mut runner = JobRunner::new();
-    runner
-        .add(
-            Job::new("fd", || Ok(())),
-            Schedule::fixed_delay(10).expect("间隔"),
-        )
-        .expect("注册");
+    runner.add(Job::new("fd", || Ok(())), Schedule::fixed_delay(10).expect("间隔")).expect("注册");
     assert_eq!(runner.tick(100).fired, 1);
     assert_eq!(runner.tick(99).fired, 0, "回退不执行");
     assert_eq!(runner.tick(109).fired, 0, "基线未被回退污染");
@@ -94,10 +86,7 @@ fn regressed_tick_is_ignored() {
 fn large_span_tick_does_not_backfill() {
     let mut runner = JobRunner::new();
     runner
-        .add(
-            Job::new("fd", || Ok(())),
-            Schedule::fixed_delay(1_000).expect("间隔"),
-        )
+        .add(Job::new("fd", || Ok(())), Schedule::fixed_delay(1_000).expect("间隔"))
         .expect("注册");
     assert_eq!(runner.tick(0).fired, 1);
     assert_eq!(runner.tick(1_000_000).fired, 1, "不得补跑 999 次");

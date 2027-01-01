@@ -14,10 +14,7 @@ pub struct RegistryStats {
 /// 采集统计。
 #[must_use]
 pub fn stats(s: &Scheduler) -> RegistryStats {
-    RegistryStats {
-        len: s.len(),
-        empty: s.is_empty(),
-    }
+    RegistryStats { len: s.len(), empty: s.is_empty() }
 }
 
 /// 是否「繁忙」（条目数 ≥ 阈值）。
@@ -60,13 +57,7 @@ mod tests {
     #[test]
     fn stats_and_busy() {
         let mut s = Scheduler::new();
-        assert_eq!(
-            stats(&s),
-            RegistryStats {
-                len: 0,
-                empty: true
-            }
-        );
+        assert_eq!(stats(&s), RegistryStats { len: 0, empty: true });
         assert!(!is_busy(&s, 1));
         for i in 0..50 {
             s.schedule(format!("t{i}"));
@@ -82,10 +73,7 @@ mod tests {
 
     #[test]
     fn stats_clone_debug() {
-        let st = RegistryStats {
-            len: 3,
-            empty: false,
-        };
+        let st = RegistryStats { len: 3, empty: false };
         let _ = format!("{st:?}");
         assert_eq!(st, st.clone());
     }

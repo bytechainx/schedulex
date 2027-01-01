@@ -20,11 +20,7 @@ fn main() {
 
     let mut ids = registry.list();
     ids.sort();
-    assert_eq!(
-        ids,
-        vec!["job-a".to_string(), "job-b".to_string()],
-        "登记列表应去重并包含全部 ID"
-    );
+    assert_eq!(ids, vec!["job-a".to_string(), "job-b".to_string()], "登记列表应去重并包含全部 ID");
 
     assert!(registry.cancel("job-a"), "首次取消已存在 ID 应返回 true");
     assert!(!registry.cancel("job-a"), "重复取消应返回 false");

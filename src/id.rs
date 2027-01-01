@@ -62,10 +62,7 @@ mod tests {
             validate_task_id(&"x".repeat(MAX_ID_LEN + 1)).unwrap_err(),
             ScheduleError::IdTooLong { max: MAX_ID_LEN }
         );
-        assert_eq!(
-            validate_task_id("a\nb").unwrap_err(),
-            ScheduleError::IdControlChar
-        );
+        assert_eq!(validate_task_id("a\nb").unwrap_err(), ScheduleError::IdControlChar);
         assert!(normalize_task_id("   ").is_err());
     }
 
@@ -78,10 +75,7 @@ mod tests {
         assert_eq!(err, ScheduleError::IdTooLong { max: MAX_ID_LEN });
         assert!(format!("{err}").contains(&MAX_ID_LEN.to_string()));
         assert!(!format!("{err}").contains("不能为空"));
-        assert_eq!(
-            validate_task_id("x\u{0001}y").unwrap_err(),
-            ScheduleError::IdControlChar
-        );
+        assert_eq!(validate_task_id("x\u{0001}y").unwrap_err(), ScheduleError::IdControlChar);
         assert!(format!("{}", ScheduleError::IdControlChar).contains("控制字符"));
         for id in ["job", "job-1", "ns.task", "A_B"] {
             assert!(validate_task_id(id).is_ok(), "{id}");

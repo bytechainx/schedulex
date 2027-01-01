@@ -30,12 +30,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )
+    allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)
 )]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -107,9 +102,7 @@ impl Scheduler {
     /// 创建空登记表。
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            tasks: HashSet::new(),
-        }
+        Self { tasks: HashSet::new() }
     }
 
     /// 登记任务 ID（重复幂等覆盖）。
@@ -207,21 +200,13 @@ impl Scheduler {
     /// 交集。
     #[must_use]
     pub fn intersection_ids(&self, other: &Scheduler) -> Vec<String> {
-        self.tasks
-            .iter()
-            .filter(|k| other.contains(k))
-            .cloned()
-            .collect()
+        self.tasks.iter().filter(|k| other.contains(k)).cloned().collect()
     }
 
     /// 差集。
     #[must_use]
     pub fn difference_ids(&self, other: &Scheduler) -> Vec<String> {
-        self.tasks
-            .iter()
-            .filter(|k| !other.contains(k))
-            .cloned()
-            .collect()
+        self.tasks.iter().filter(|k| !other.contains(k)).cloned().collect()
     }
 
     /// 并集。
@@ -285,10 +270,7 @@ mod tests {
     #[test]
     fn checked_normalized_many() {
         let mut s = Scheduler::new();
-        assert!(matches!(
-            s.schedule_checked(""),
-            Err(ScheduleError::EmptyId)
-        ));
+        assert!(matches!(s.schedule_checked(""), Err(ScheduleError::EmptyId)));
         s.schedule_checked("ok").unwrap();
         s.schedule_normalized("  t1  ").unwrap();
         s.schedule_many(["a", "b"]);
