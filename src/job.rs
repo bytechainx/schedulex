@@ -83,11 +83,7 @@ impl Job {
     where
         F: FnMut() -> Result<(), ScheduleError> + Send + 'static,
     {
-        Self {
-            id: id.into(),
-            name: None,
-            run: Box::new(run),
-        }
+        Self { id: id.into(), name: None, run: Box::new(run) }
     }
 
     /// 带名称。
@@ -100,10 +96,7 @@ impl Job {
     /// 元数据快照。
     #[must_use]
     pub fn meta(&self) -> JobMeta {
-        JobMeta {
-            id: self.id.clone(),
-            name: self.name.clone(),
-        }
+        JobMeta { id: self.id.clone(), name: self.name.clone() }
     }
 }
 

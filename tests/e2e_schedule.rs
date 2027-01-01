@@ -201,11 +201,7 @@ fn phase_id() {
     assert_eq!(MAX_ID_LEN, 256);
     validate_task_id("job-a").expect("常规 ID 必须通过");
 
-    assert_eq!(
-        validate_task_id("").unwrap_err(),
-        ScheduleError::EmptyId,
-        "空 ID 必须判为 EmptyId"
-    );
+    assert_eq!(validate_task_id("").unwrap_err(), ScheduleError::EmptyId, "空 ID 必须判为 EmptyId");
     assert_eq!(
         validate_task_id(&"x".repeat(MAX_ID_LEN + 1)).unwrap_err(),
         ScheduleError::IdTooLong { max: MAX_ID_LEN },
@@ -217,11 +213,7 @@ fn phase_id() {
         "控制字符必须被拒绝"
     );
 
-    assert_eq!(
-        normalize_task_id("  job-a  ").expect("规范化必须成功"),
-        "job-a",
-        "必须 trim"
-    );
+    assert_eq!(normalize_task_id("  job-a  ").expect("规范化必须成功"), "job-a", "必须 trim");
     assert!(normalize_task_id("   ").is_err(), "空白规范化必须失败");
 
     assert_eq!(debug_label("p", "id"), "p:id");
@@ -241,22 +233,10 @@ fn phase_id() {
     let constructed: [(ScheduleError, &str); 6] = [
         (ScheduleError::EmptyId, "ScheduleError::EmptyId"),
         (ScheduleError::IdControlChar, "ScheduleError::IdControlChar"),
-        (
-            ScheduleError::IdTooLong { max: MAX_ID_LEN },
-            "ScheduleError::IdTooLong",
-        ),
-        (
-            ScheduleError::InvalidSchedule("bad".to_owned()),
-            "ScheduleError::InvalidSchedule",
-        ),
-        (
-            ScheduleError::JobFailed("failed".to_owned()),
-            "ScheduleError::JobFailed",
-        ),
-        (
-            ScheduleError::JobPanicked("panicked".to_owned()),
-            "ScheduleError::JobPanicked",
-        ),
+        (ScheduleError::IdTooLong { max: MAX_ID_LEN }, "ScheduleError::IdTooLong"),
+        (ScheduleError::InvalidSchedule("bad".to_owned()), "ScheduleError::InvalidSchedule"),
+        (ScheduleError::JobFailed("failed".to_owned()), "ScheduleError::JobFailed"),
+        (ScheduleError::JobPanicked("panicked".to_owned()), "ScheduleError::JobPanicked"),
     ];
     for (error, id) in constructed {
         assert!(!format!("{error:?}").is_empty(), "{id} 必须有 Debug");
@@ -285,10 +265,7 @@ fn phase_schedule() {
     let fixed = Schedule::fixed_delay(500).expect("正间隔必须成功");
     assert!(matches!(fixed, Schedule::FixedDelay { every_ms: 500, .. }));
     let bad = Schedule::fixed_delay(0).unwrap_err();
-    assert!(
-        matches!(bad, ScheduleError::InvalidSchedule(_)),
-        "零间隔必须判为 InvalidSchedule"
-    );
+    assert!(matches!(bad, ScheduleError::InvalidSchedule(_)), "零间隔必须判为 InvalidSchedule");
 
     let every = Schedule::cron("every:500").expect("every:<ms> 必须成功");
     assert!(matches!(
@@ -297,53 +274,23 @@ fn phase_schedule() {
     ));
 
     let stepped = parse_cron_expr("*/5 * * * *").expect("分钟步长必须成功");
-    assert!(matches!(
-        stepped,
-        CronParsed::MinuteMatch {
-            every_n: Some(5),
-            exact: None
-        }
-    ));
+    assert!(matches!(stepped, CronParsed::MinuteMatch { every_n: Some(5), exact: None }));
     let exact = parse_cron_expr("7 * * * *").expect("分钟定点必须成功");
-    assert!(matches!(
-        exact,
-        CronParsed::MinuteMatch {
-            every_n: None,
-            exact: Some(7)
-        }
-    ));
+    assert!(matches!(exact, CronParsed::MinuteMatch { every_n: None, exact: Some(7) }));
     let wildcard = parse_cron_expr("* * * * *").expect("全通配必须成功");
-    assert!(matches!(
-        wildcard,
-        CronParsed::MinuteMatch {
-            every_n: None,
-            exact: None
-        }
-    ));
+    assert!(matches!(wildcard, CronParsed::MinuteMatch { every_n: None, exact: None }));
     let seconds = parse_cron_expr("every:2s").expect("秒后缀必须成功");
-    assert!(
-        matches!(seconds, CronParsed::EveryMs { every_ms: 2_000 }),
-        "s 后缀必须换算为毫秒"
-    );
+    assert!(matches!(seconds, CronParsed::EveryMs { every_ms: 2_000 }), "s 后缀必须换算为毫秒");
 
     for bad_expr in ["", "bad", "1 2 3", "*/0 * * * *", "99 * * * *", "0 1 2 3 4"] {
-        assert!(
-            parse_cron_expr(bad_expr).is_err(),
-            "非法表达式必须被拒绝：{bad_expr:?}"
-        );
+        assert!(parse_cron_expr(bad_expr).is_err(), "非法表达式必须被拒绝：{bad_expr:?}");
     }
 
     assert!(cron_matches(&CronParsed::EveryMs { every_ms: 100 }, 300));
     assert!(!cron_matches(&CronParsed::EveryMs { every_ms: 100 }, 350));
-    assert!(
-        !cron_matches(&CronParsed::EveryMs { every_ms: 0 }, 0),
-        "零周期不得命中"
-    );
+    assert!(!cron_matches(&CronParsed::EveryMs { every_ms: 0 }, 0), "零周期不得命中");
     assert!(cron_matches(
-        &CronParsed::MinuteMatch {
-            every_n: None,
-            exact: None
-        },
+        &CronParsed::MinuteMatch { every_n: None, exact: None },
         1_700_000_000_000_u64
     ));
 
@@ -371,10 +318,7 @@ fn phase_job() {
     assert_eq!(id.as_str(), "job-a");
     let checked = JobId::checked("job-b").expect("合法 ID 必须通过");
     assert_eq!(checked.as_str(), "job-b");
-    assert!(matches!(
-        JobId::checked("").unwrap_err(),
-        ScheduleError::EmptyId
-    ));
+    assert!(matches!(JobId::checked("").unwrap_err(), ScheduleError::EmptyId));
 
     let job = Job::new(JobId::new("job-c"), || Ok(())).with_name("清理任务");
     hit("field", "Job::id");
@@ -428,10 +372,7 @@ fn phase_runner() {
     assert_eq!(runner.active_len(), 0);
 
     runner
-        .add(
-            counting_job("once-a", Arc::clone(&hits)),
-            Schedule::once(1_000),
-        )
+        .add(counting_job("once-a", Arc::clone(&hits)), Schedule::once(1_000))
         .expect("登记 Once 必须成功");
     runner
         .add(
@@ -455,23 +396,14 @@ fn phase_runner() {
     // 非法调度：零间隔必须被 add 拒绝。
     let zero = runner.add(
         Job::new(JobId::new("bad-b"), || Ok(())),
-        Schedule::FixedDelay {
-            every_ms: 0,
-            first_at_ms: 0,
-        },
+        Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 },
     );
-    assert!(
-        matches!(zero.unwrap_err(), ScheduleError::InvalidSchedule(_)),
-        "零间隔必须被拒"
-    );
+    assert!(matches!(zero.unwrap_err(), ScheduleError::InvalidSchedule(_)), "零间隔必须被拒");
 
     // 时钟回退：不执行、不推进基线，但统计当刻到期数。
     let first = runner.tick(0);
     assert!(!first.clock_regressed);
-    assert_eq!(
-        first.fired, 2,
-        "0ms 时 FixedDelay 与 every 型 cron 立即到期，Once(1000) 未到期"
-    );
+    assert_eq!(first.fired, 2, "0ms 时 FixedDelay 与 every 型 cron 立即到期，Once(1000) 未到期");
     let equal = runner.tick(0);
     assert!(!equal.clock_regressed, "相等时刻不算回退");
     let _ = runner.tick(10);
@@ -492,17 +424,12 @@ fn phase_runner() {
     let mut failing = JobRunner::new();
     failing
         .add(
-            Job::new(JobId::new("err-a"), || {
-                Err(ScheduleError::JobFailed("业务失败".into()))
-            }),
+            Job::new(JobId::new("err-a"), || Err(ScheduleError::JobFailed("业务失败".into()))),
             Schedule::once(0),
         )
         .expect("登记必须成功");
     failing
-        .add(
-            Job::new(JobId::new("panic-a"), || panic!("job 内部 panic")),
-            Schedule::once(0),
-        )
+        .add(Job::new(JobId::new("panic-a"), || panic!("job 内部 panic")), Schedule::once(0))
         .expect("登记必须成功");
     // runner 已捕获 panic；此处收敛 panic hook 的 stderr 噪音，便于阅读断言结果。
     let prev_hook = std::panic::take_hook();
@@ -512,17 +439,11 @@ fn phase_runner() {
     assert_eq!(outcome.fired, 0, "失败与 panic 不计入 fired");
     assert_eq!(outcome.errors.len(), 2, "两条异常都必须被隔离上报");
     assert!(
-        outcome
-            .errors
-            .iter()
-            .any(|(_, e)| matches!(e, ScheduleError::JobFailed(_))),
+        outcome.errors.iter().any(|(_, e)| matches!(e, ScheduleError::JobFailed(_))),
         "必须上报 JobFailed"
     );
     assert!(
-        outcome
-            .errors
-            .iter()
-            .any(|(_, e)| matches!(e, ScheduleError::JobPanicked(_))),
+        outcome.errors.iter().any(|(_, e)| matches!(e, ScheduleError::JobPanicked(_))),
         "必须上报 JobPanicked"
     );
     assert_eq!(failing.active_len(), 2, "异常不得破坏 runner 不变量");
@@ -535,11 +456,7 @@ fn phase_runner() {
     assert!(runner.remove("delay-a"));
     assert!(!runner.contains("delay-a"));
     assert!(!runner.remove("delay-a"), "重复移除返回 false");
-    assert_eq!(
-        runner.active_len(),
-        1,
-        "取消与移除各减一个活跃项，仅剩 cron-a"
-    );
+    assert_eq!(runner.active_len(), 1, "取消与移除各减一个活跃项，仅剩 cron-a");
 }
 
 /// 登记表域：集合运算、批量登记、统计读数。
@@ -570,10 +487,7 @@ fn phase_scheduler() {
     a.schedule("a1");
     a.schedule("a2");
     a.schedule_checked("a3").expect("合法 ID 必须通过");
-    assert!(matches!(
-        a.schedule_checked("").unwrap_err(),
-        ScheduleError::EmptyId
-    ));
+    assert!(matches!(a.schedule_checked("").unwrap_err(), ScheduleError::EmptyId));
     a.schedule_normalized("  a4  ").expect("trim 后必须通过");
     assert!(a.contains("a4"), "必须按 trim 后登记");
     assert!(a.try_schedule("a5"), "首次插入返回 true");
@@ -604,10 +518,7 @@ fn phase_scheduler() {
     let n = schedule_checked_many(&mut bulk_ok, &["x1", "x2", "x3"]).expect("批量必须成功");
     assert_eq!((n, bulk_ok.len()), (3, 3));
     let mut bulk_bad = Scheduler::new();
-    assert!(
-        schedule_checked_many(&mut bulk_bad, &["y1", ""]).is_err(),
-        "含非法 ID 的批量必须失败"
-    );
+    assert!(schedule_checked_many(&mut bulk_bad, &["y1", ""]).is_err(), "含非法 ID 的批量必须失败");
 
     let mut filtered = Scheduler::new();
     let (accepted, rejected) = schedule_filtering(&mut filtered, &["z1", "", "z2", "a\nb"]);

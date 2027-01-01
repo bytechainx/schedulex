@@ -22,9 +22,7 @@ fn main() {
     assert_eq!(registry.len(), 2, "应已登记 2 个任务 ID");
 
     let mut runner = JobRunner::new();
-    runner
-        .add(Job::new("tick-job", || Ok(())), Schedule::once(100))
-        .expect("add must succeed");
+    runner.add(Job::new("tick-job", || Ok(())), Schedule::once(100)).expect("add must succeed");
 
     let before = runner.tick(50);
     assert_eq!(before.fired, 0, "未到期前不应触发");

@@ -53,17 +53,9 @@ fn assert_declaration_surface() {
 fn assert_correctness_standard() {
     // 非法 ID / 调度在插入前 fail-closed。
     let mut guarded = JobRunner::new();
+    assert!(guarded.add(Job::new("", || Ok(())), Schedule::once(1)).is_err());
     assert!(guarded
-        .add(Job::new("", || Ok(())), Schedule::once(1))
-        .is_err());
-    assert!(guarded
-        .add(
-            Job::new("x", || Ok(())),
-            Schedule::FixedDelay {
-                every_ms: 0,
-                first_at_ms: 0
-            }
-        )
+        .add(Job::new("x", || Ok(())), Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 })
         .is_err());
     assert_eq!(guarded.active_len(), 0);
 
@@ -89,21 +81,13 @@ fn assert_correctness_standard() {
         vec!["a".to_string(), "b".to_string()],
         "同 tick 按 Job ID 字典序执行"
     );
-    let ids: Vec<String> = runner
-        .list_meta()
-        .into_iter()
-        .map(|meta| meta.id.as_str().to_string())
-        .collect();
+    let ids: Vec<String> =
+        runner.list_meta().into_iter().map(|meta| meta.id.as_str().to_string()).collect();
     assert_eq!(ids, vec!["a".to_string(), "b".to_string()]);
 
     // 时间回退不推进；大跨度不补跑。
     let mut delay = JobRunner::new();
-    delay
-        .add(
-            Job::new("fd", || Ok(())),
-            Schedule::fixed_delay(10).expect("间隔"),
-        )
-        .expect("注册");
+    delay.add(Job::new("fd", || Ok(())), Schedule::fixed_delay(10).expect("间隔")).expect("注册");
     assert_eq!(delay.tick(100).fired, 1);
     assert_eq!(delay.tick(50).fired, 0, "回退的 tick 被忽略");
     assert_eq!(delay.tick(1_000).fired, 1, "大跨度只执行一次，不补跑");
@@ -111,32 +95,19 @@ fn assert_correctness_standard() {
     // Job Err 继续后续 Job。
     let mut mixed = JobRunner::new();
     mixed
-        .add(
-            Job::new("bad", || Err(ScheduleError::JobFailed("boom".into()))),
-            Schedule::once(0),
-        )
+        .add(Job::new("bad", || Err(ScheduleError::JobFailed("boom".into()))), Schedule::once(0))
         .expect("注册");
-    mixed
-        .add(Job::new("good", || Ok(())), Schedule::once(0))
-        .expect("注册");
+    mixed.add(Job::new("good", || Ok(())), Schedule::once(0)).expect("注册");
     let result = mixed.tick(0);
     assert_eq!(result.fired, 1, "错误 Job 不阻断后续 Job");
     assert_eq!(result.errors.len(), 1);
 
     // 可见错误为简体中文。
     assert!(ScheduleError::EmptyId.to_string().contains("不能为空"));
-    assert!(ScheduleError::IdTooLong { max: 1 }
-        .to_string()
-        .contains("最大长度"));
-    assert!(ScheduleError::IdControlChar
-        .to_string()
-        .contains("控制字符"));
-    assert!(ScheduleError::InvalidSchedule("x".into())
-        .to_string()
-        .contains("非法调度"));
-    assert!(ScheduleError::JobFailed("x".into())
-        .to_string()
-        .contains("任务执行失败"));
+    assert!(ScheduleError::IdTooLong { max: 1 }.to_string().contains("最大长度"));
+    assert!(ScheduleError::IdControlChar.to_string().contains("控制字符"));
+    assert!(ScheduleError::InvalidSchedule("x".into()).to_string().contains("非法调度"));
+    assert!(ScheduleError::JobFailed("x".into()).to_string().contains("任务执行失败"));
 }
 
 /// S-3：无 unsafe / 网络 / 文件系统 / 真实时钟 / 后台线程；状态进程内、崩溃即丢。
@@ -144,16 +115,12 @@ fn assert_correctness_standard() {
 fn assert_safety_and_reliability_boundary() {
     // 真实时钟不参与：极端未来时刻立即执行，不做任何等待。
     let mut runner = JobRunner::new();
-    runner
-        .add(Job::new("far", || Ok(())), Schedule::once(u64::MAX))
-        .expect("注册");
+    runner.add(Job::new("far", || Ok(())), Schedule::once(u64::MAX)).expect("注册");
     assert_eq!(runner.tick(u64::MAX).fired, 1);
 
     // 无共享全局状态：新实例为空，互不影响。
     let mut first = JobRunner::new();
-    first
-        .add(Job::new("a", || Ok(())), Schedule::once(0))
-        .expect("注册");
+    first.add(Job::new("a", || Ok(())), Schedule::once(0)).expect("注册");
     let second = JobRunner::new();
     assert_eq!(second.active_len(), 0);
     assert_eq!(second.list_meta(), Vec::new());

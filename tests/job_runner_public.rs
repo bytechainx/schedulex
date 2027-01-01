@@ -1,9 +1,4 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 //! `JobRunner` 公开 seam 的确定性与失败语义。
 
 use schedulex::{cron_matches, CronParsed, Job, JobRunner, Schedule, ScheduleError, MAX_ID_LEN};
@@ -14,24 +9,15 @@ fn add_rejects_unchecked_invalid_job_id_without_insertion() {
     let mut runner = JobRunner::new();
 
     assert_eq!(
-        runner
-            .add(Job::new("", || Ok(())), Schedule::once(0))
-            .unwrap_err(),
+        runner.add(Job::new("", || Ok(())), Schedule::once(0)).unwrap_err(),
         ScheduleError::EmptyId
     );
     assert_eq!(
-        runner
-            .add(Job::new("a\nb", || Ok(())), Schedule::once(0))
-            .unwrap_err(),
+        runner.add(Job::new("a\nb", || Ok(())), Schedule::once(0)).unwrap_err(),
         ScheduleError::IdControlChar
     );
     assert_eq!(
-        runner
-            .add(
-                Job::new("z".repeat(MAX_ID_LEN + 1), || Ok(())),
-                Schedule::once(0)
-            )
-            .unwrap_err(),
+        runner.add(Job::new("z".repeat(MAX_ID_LEN + 1), || Ok(())), Schedule::once(0)).unwrap_err(),
         ScheduleError::IdTooLong { max: MAX_ID_LEN }
     );
 
@@ -51,10 +37,7 @@ fn tick_runs_same_due_set_in_lexical_job_id_order() {
             runner
                 .add(
                     Job::new(id, move || {
-                        calls
-                            .lock()
-                            .expect("调用记录锁应可用")
-                            .push(recorded_id.clone());
+                        calls.lock().expect("调用记录锁应可用").push(recorded_id.clone());
                         Ok(())
                     }),
                     Schedule::once(0),
@@ -65,11 +48,7 @@ fn tick_runs_same_due_set_in_lexical_job_id_order() {
         assert_eq!(runner.tick(0).fired, 3);
         assert_eq!(
             *calls.lock().expect("调用记录锁应可用"),
-            vec![
-                format!("a-{round:02}"),
-                format!("m-{round:02}"),
-                format!("z-{round:02}"),
-            ]
+            vec![format!("a-{round:02}"), format!("m-{round:02}"), format!("z-{round:02}"),]
         );
     }
 }
@@ -80,25 +59,15 @@ fn list_meta_is_stable_in_lexical_job_id_order() {
         let mut runner = JobRunner::new();
         for prefix in ["z", "a", "m"] {
             runner
-                .add(
-                    Job::new(format!("{prefix}-{round:02}"), || Ok(())),
-                    Schedule::once(0),
-                )
+                .add(Job::new(format!("{prefix}-{round:02}"), || Ok(())), Schedule::once(0))
                 .expect("任务应合法");
         }
 
-        let ids: Vec<String> = runner
-            .list_meta()
-            .into_iter()
-            .map(|meta| meta.id.as_str().to_owned())
-            .collect();
+        let ids: Vec<String> =
+            runner.list_meta().into_iter().map(|meta| meta.id.as_str().to_owned()).collect();
         assert_eq!(
             ids,
-            vec![
-                format!("a-{round:02}"),
-                format!("m-{round:02}"),
-                format!("z-{round:02}"),
-            ]
+            vec![format!("a-{round:02}"), format!("m-{round:02}"), format!("z-{round:02}"),]
         );
     }
 }
@@ -146,17 +115,12 @@ fn regressed_tick_reports_warning_and_missed_without_silent_loss() {
             Schedule::once(50),
         )
         .expect("任务应合法");
-    runner
-        .add(Job::new("idle-once", || Ok(())), Schedule::once(500))
-        .expect("任务应合法");
+    runner.add(Job::new("idle-once", || Ok(())), Schedule::once(500)).expect("任务应合法");
 
     // 回退 tick（模拟 NTP 回拨）：不执行，但必须可观测
     let regressed = runner.tick(99);
     assert!(regressed.clock_regressed, "回退必须置告警位");
-    assert_eq!(
-        regressed.missed, 1,
-        "仅统计到期被跳过的 job（due-once），未到期的不计"
-    );
+    assert_eq!(regressed.missed, 1, "仅统计到期被跳过的 job（due-once），未到期的不计");
     assert_eq!(regressed.fired, 0);
     assert_eq!(regressed.errors, Vec::new());
     assert_eq!(*calls.lock().expect("调用记录锁应可用"), 0);
@@ -194,10 +158,7 @@ fn tick_error_order_matches_execution_order_and_other_jobs_continue() {
     assert_eq!(result.fired, 1);
     let error_ids: Vec<&str> = result.errors.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(error_ids, ["a-fail", "z-fail"]);
-    assert_eq!(
-        *calls.lock().expect("调用记录锁应可用"),
-        ["a-fail", "m-ok", "z-fail"]
-    );
+    assert_eq!(*calls.lock().expect("调用记录锁应可用"), ["a-fail", "m-ok", "z-fail"]);
 
     assert_eq!(runner.tick(0).fired, 0);
     assert_eq!(calls.lock().expect("调用记录锁应可用").len(), 3);
@@ -359,17 +320,11 @@ fn cron_uses_logical_time_and_fires_at_most_once_per_matching_minute() {
 fn cron_minute_match_keeps_u64_epoch_before_modulo() {
     let beyond_u32_minutes = (u64::from(u32::MAX) + 1) * 60_000;
     assert!(!cron_matches(
-        &CronParsed::MinuteMatch {
-            every_n: None,
-            exact: Some(0)
-        },
+        &CronParsed::MinuteMatch { every_n: None, exact: Some(0) },
         beyond_u32_minutes
     ));
     assert!(cron_matches(
-        &CronParsed::MinuteMatch {
-            every_n: None,
-            exact: Some(16)
-        },
+        &CronParsed::MinuteMatch { every_n: None, exact: Some(16) },
         beyond_u32_minutes
     ));
 }
@@ -383,10 +338,7 @@ fn job_panic_is_contained_as_failure_and_later_jobs_still_run() {
     runner
         .add(
             Job::new("z-after", move || {
-                later_calls
-                    .lock()
-                    .expect("调用记录锁应可用")
-                    .push("z-after");
+                later_calls.lock().expect("调用记录锁应可用").push("z-after");
                 Ok(())
             }),
             Schedule::once(0),
@@ -397,10 +349,7 @@ fn job_panic_is_contained_as_failure_and_later_jobs_still_run() {
     runner
         .add(
             Job::new("m-panic", move || -> Result<(), ScheduleError> {
-                panic_calls
-                    .lock()
-                    .expect("调用记录锁应可用")
-                    .push("m-panic");
+                panic_calls.lock().expect("调用记录锁应可用").push("m-panic");
                 panic!("任务 panic")
             }),
             Schedule::once(0),
@@ -411,10 +360,7 @@ fn job_panic_is_contained_as_failure_and_later_jobs_still_run() {
     runner
         .add(
             Job::new("a-before", move || {
-                earlier_calls
-                    .lock()
-                    .expect("调用记录锁应可用")
-                    .push("a-before");
+                earlier_calls.lock().expect("调用记录锁应可用").push("a-before");
                 Ok(())
             }),
             Schedule::once(0),
@@ -433,10 +379,7 @@ fn job_panic_is_contained_as_failure_and_later_jobs_still_run() {
     assert_eq!(result.errors[0].0.as_str(), "m-panic");
     match &result.errors[0].1 {
         ScheduleError::JobPanicked(message) => {
-            assert!(
-                message.contains("任务 panic"),
-                "错误应携带 panic 信息，实际为 {message:?}"
-            );
+            assert!(message.contains("任务 panic"), "错误应携带 panic 信息，实际为 {message:?}");
         }
         other => panic!("应为 JobPanicked，实际为 {other:?}"),
     }
@@ -460,42 +403,25 @@ fn schedule_validation_error_details_are_simplified_chinese() {
         else {
             panic!("应得到无效调度错误")
         };
-        assert!(
-            detail.contains(expected),
-            "错误详情={detail:?}，期望包含={expected:?}"
-        );
+        assert!(detail.contains(expected), "错误详情={detail:?}，期望包含={expected:?}");
     }
 }
 
 #[test]
 fn add_rejects_publicly_constructible_invalid_schedule_without_insertion() {
     let invalid = [
-        Schedule::FixedDelay {
-            every_ms: 0,
-            first_at_ms: 0,
-        },
-        Schedule::Cron {
-            expr: "every:10".into(),
-            parsed: CronParsed::EveryMs { every_ms: 0 },
-        },
+        Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 },
+        Schedule::Cron { expr: "every:10".into(), parsed: CronParsed::EveryMs { every_ms: 0 } },
         Schedule::Cron {
             expr: "60 * * * *".into(),
-            parsed: CronParsed::MinuteMatch {
-                every_n: None,
-                exact: Some(60),
-            },
+            parsed: CronParsed::MinuteMatch { every_n: None, exact: Some(60) },
         },
-        Schedule::Cron {
-            expr: "every:10".into(),
-            parsed: CronParsed::EveryMs { every_ms: 20 },
-        },
+        Schedule::Cron { expr: "every:10".into(), parsed: CronParsed::EveryMs { every_ms: 20 } },
     ];
     let mut runner = JobRunner::new();
 
     for (index, schedule) in invalid.into_iter().enumerate() {
-        let error = runner
-            .add(Job::new(format!("bad-{index}"), || Ok(())), schedule)
-            .unwrap_err();
+        let error = runner.add(Job::new(format!("bad-{index}"), || Ok(())), schedule).unwrap_err();
         assert!(matches!(error, ScheduleError::InvalidSchedule(_)));
     }
 
@@ -530,10 +456,7 @@ fn failed_replacement_preserves_existing_job_and_runtime_state() {
                 Ok(())
             })
             .with_name("无效替换"),
-            Schedule::FixedDelay {
-                every_ms: 0,
-                first_at_ms: 0,
-            },
+            Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 },
         )
         .expect_err("无效替换必须失败");
     assert!(matches!(error, ScheduleError::InvalidSchedule(_)));
@@ -550,9 +473,7 @@ fn failed_replacement_preserves_existing_job_and_runtime_state() {
 #[test]
 fn failed_replacement_preserves_existing_cancellation_state() {
     let mut runner = JobRunner::new();
-    runner
-        .add(Job::new("cancelled", || Ok(())), Schedule::once(0))
-        .expect("任务应合法");
+    runner.add(Job::new("cancelled", || Ok(())), Schedule::once(0)).expect("任务应合法");
     assert!(runner.cancel("cancelled"));
 
     runner

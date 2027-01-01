@@ -111,22 +111,12 @@ impl JobRunner {
     /// 丢失——Once 等任务在时钟重新追上其触发时刻后，仍由后续 tick 按原
     /// 策略触发（行为策略：回退期间一律不执行，可观测性先行）。
     pub fn tick(&mut self, now_ms: u64) -> TickResult {
-        if self
-            .last_tick_ms
-            .is_some_and(|last_tick_ms| now_ms < last_tick_ms)
-        {
+        if self.last_tick_ms.is_some_and(|last_tick_ms| now_ms < last_tick_ms) {
             // 时钟回退：保持「不执行、不推进基线」的既有契约，但统计此刻
             // 到期而被跳过的活跃 job，让回退事件对宿主可观测（告警 + 计数）。
-            let missed = self
-                .entries
-                .values()
-                .filter(|e| !e.cancelled && is_due(e, now_ms))
-                .count();
-            return TickResult {
-                clock_regressed: true,
-                missed,
-                ..TickResult::default()
-            };
+            let missed =
+                self.entries.values().filter(|e| !e.cancelled && is_due(e, now_ms)).count();
+            return TickResult { clock_regressed: true, missed, ..TickResult::default() };
         }
         self.last_tick_ms = Some(now_ms);
         let mut fired = 0usize;
@@ -178,12 +168,7 @@ impl JobRunner {
                 }
             }
         }
-        TickResult {
-            fired,
-            errors,
-            clock_regressed: false,
-            missed: 0,
-        }
+        TickResult { fired, errors, clock_regressed: false, missed: 0 }
     }
 }
 
@@ -200,16 +185,14 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 fn validate_schedule(schedule: &Schedule) -> Result<(), ScheduleError> {
     match schedule {
-        Schedule::FixedDelay { every_ms: 0, .. } => Err(ScheduleError::InvalidSchedule(
-            "固定间隔 every_ms 必须大于 0".into(),
-        )),
+        Schedule::FixedDelay { every_ms: 0, .. } => {
+            Err(ScheduleError::InvalidSchedule("固定间隔 every_ms 必须大于 0".into()))
+        }
         Schedule::Once { .. } | Schedule::FixedDelay { .. } => Ok(()),
         Schedule::Cron { expr, parsed } => {
             let reparsed = parse_cron_expr(expr)?;
             if &reparsed != parsed {
-                return Err(ScheduleError::InvalidSchedule(
-                    "cron 表达式与解析结果不一致".into(),
-                ));
+                return Err(ScheduleError::InvalidSchedule("cron 表达式与解析结果不一致".into()));
             }
             Ok(())
         }
@@ -245,10 +228,7 @@ pub struct TickResult {
 fn is_due(entry: &Entry, now_ms: u64) -> bool {
     match &entry.schedule {
         Schedule::Once { at_ms } => !entry.fired_once && now_ms >= *at_ms,
-        Schedule::FixedDelay {
-            every_ms,
-            first_at_ms,
-        } => {
+        Schedule::FixedDelay { every_ms, first_at_ms } => {
             if now_ms < *first_at_ms {
                 return false;
             }
@@ -335,9 +315,7 @@ mod tests {
     #[test]
     fn cancel_stops_job() {
         let mut runner = JobRunner::new();
-        runner
-            .add(Job::new("c", || Ok(())), Schedule::fixed_delay(1).unwrap())
-            .unwrap();
+        runner.add(Job::new("c", || Ok(())), Schedule::fixed_delay(1).unwrap()).unwrap();
         assert!(runner.cancel("c"));
         assert_eq!(runner.tick(10).fired, 0);
         assert!(runner.contains("c"));
@@ -355,14 +333,9 @@ mod tests {
     fn add_rejects_zero_fixed_delay_and_debug_meta() {
         let mut runner = JobRunner::new();
         // FixedDelay every_ms==0 在 add 时拒绝（绕过 Schedule::fixed_delay 校验）
-        let bad = Schedule::FixedDelay {
-            every_ms: 0,
-            first_at_ms: 0,
-        };
+        let bad = Schedule::FixedDelay { every_ms: 0, first_at_ms: 0 };
         assert!(runner.add(Job::new("z", || Ok(())), bad).is_err());
-        runner
-            .add(Job::new("a", || Ok(())).with_name("n"), Schedule::once(1))
-            .unwrap();
+        runner.add(Job::new("a", || Ok(())).with_name("n"), Schedule::once(1)).unwrap();
         assert_eq!(runner.active_len(), 1);
         assert_eq!(runner.list_meta().len(), 1);
         let _ = format!("{runner:?}");
@@ -379,9 +352,7 @@ mod tests {
                 Schedule::once(0),
             )
             .unwrap();
-        runner
-            .add(Job::new("good", || Ok(())), Schedule::once(0))
-            .unwrap();
+        runner.add(Job::new("good", || Ok(())), Schedule::once(0)).unwrap();
         let r = runner.tick(0);
         assert_eq!(r.fired, 1);
         assert_eq!(r.errors.len(), 1);
@@ -393,15 +364,11 @@ mod tests {
         let mut runner = JobRunner::new();
         runner
             .add(
-                Job::new("a-panic", || -> Result<(), ScheduleError> {
-                    panic!("boom")
-                }),
+                Job::new("a-panic", || -> Result<(), ScheduleError> { panic!("boom") }),
                 Schedule::once(0),
             )
             .unwrap();
-        runner
-            .add(Job::new("b-ok", || Ok(())), Schedule::once(0))
-            .unwrap();
+        runner.add(Job::new("b-ok", || Ok(())), Schedule::once(0)).unwrap();
         // panic 被捕获：同 tick 字典序在后的 job 仍执行，panic 记为该 job 失败
         let r = runner.tick(0);
         assert_eq!(r.fired, 1, "b-ok 应成功执行");
@@ -465,10 +432,7 @@ mod tests {
                     *h.lock().unwrap() += 1;
                     Ok(())
                 }),
-                Schedule::FixedDelay {
-                    every_ms: 10,
-                    first_at_ms: 50,
-                },
+                Schedule::FixedDelay { every_ms: 10, first_at_ms: 50 },
             )
             .unwrap();
         assert_eq!(runner.tick(40).fired, 0);
@@ -521,12 +485,7 @@ mod tests {
 
         // exact minute：不匹配时 is_due 走 cron_matches false 分支
         let mut runner2 = JobRunner::new();
-        runner2
-            .add(
-                Job::new("exact", || Ok(())),
-                Schedule::cron("15 * * * *").unwrap(),
-            )
-            .unwrap();
+        runner2.add(Job::new("exact", || Ok(())), Schedule::cron("15 * * * *").unwrap()).unwrap();
         assert_eq!(runner2.tick(0).fired, 0);
         assert_eq!(runner2.tick(15 * 60_000).fired, 1);
         // 同一逻辑分钟不再触发

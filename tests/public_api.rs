@@ -1,9 +1,4 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 //! 公开 API 集成测试：从 crate 根调用 shipped 函数（非 re-implement oracle）。
 
 use schedulex::Scheduler;
@@ -16,10 +11,7 @@ fn public_schedule_list_cancel_roundtrip() {
     s.schedule("beta");
 
     let set: HashSet<_> = s.list().into_iter().collect();
-    assert_eq!(
-        set,
-        HashSet::from(["alpha".to_string(), "beta".to_string()])
-    );
+    assert_eq!(set, HashSet::from(["alpha".to_string(), "beta".to_string()]));
 
     assert!(s.cancel("alpha"));
     assert!(!s.cancel("alpha"));

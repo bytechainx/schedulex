@@ -33,8 +33,5 @@ fn main() {
         black_box(s.cancel(&id));
     }
     let elapsed = start.elapsed();
-    println!(
-        "bench_schedulex_registry: iters={n} total={elapsed:?} per_iter={:?}",
-        elapsed / n
-    );
+    println!("bench_schedulex_registry: iters={n} total={elapsed:?} per_iter={:?}", elapsed / n);
 }
